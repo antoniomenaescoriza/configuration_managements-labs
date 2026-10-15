@@ -1,0 +1,16 @@
+- name: Installera och konfigurera Nginx
+  hosts: webservers
+  become: true
+
+  tasks:
+    - name: Installera Nginx-paketet
+      ansible.builtin.apt:
+        name: nginx
+        state: present
+
+    - name: Se till att Nginx är startad och körs vid systemstart
+      ansible.builtin.service:
+        name: nginx
+        state: started
+        enabled: true
+        
