@@ -1,0 +1,20 @@
+---
+- name: Skapa devops_admin och distribuera SSH-nyckel
+  hosts: all
+  become: true
+
+  tasks:
+    - name: Skapa användaren devops_admin och lägg till i sudo-gruppen
+      ansible.builtin.user:
+        name: devops_admin
+        state: present
+        create_home: true
+        groups: sudo
+        append: true
+        shell: /bin/bash
+
+    - name: Lägg till den publika SSH-nyckeln för devops_admin
+      ansible.posix.authorized_key:
+        user: devops_admin
+        state: present
+        key: "{{ lookup('file', '~/.ssh/devops_admin.pub') }}"
