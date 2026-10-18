@@ -1,0 +1,12 @@
+- name: Uppdatera paketlistan
+  ansible.builtin.apt:
+    update_cache: true
+
+- name: Skapa användaren devops_admin och lägg till i sudo-gruppen
+  ansible.builtin.user:
+     name: devops_admin
+     state: present
+     create_home: true
+     groups: sudo
+     append: true
+     shell: /bin/bash
