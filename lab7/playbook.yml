@@ -1,0 +1,12 @@
+- name: Vault Demo - Spara på målnoden
+  hosts: all
+  become: true
+  tasks:
+
+    - name: Skriv det avkrypterade lösenordet till en fil på noden
+      ansible.builtin.copy:
+        content: "Lösenordet som hämtades från Vault är: {{ vault_db_password }}\n"
+        dest: /tmp/mellanlagrat_losenord.txt
+        owner: root
+        group: root
+        mode: '0600'
