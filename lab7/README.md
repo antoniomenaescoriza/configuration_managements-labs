@@ -3,6 +3,7 @@
 ## Mål
 
 Hantera känsliga data och lösenord på ett säkert sätt i kod genom att använda Ansible Vault (G)
+För VG ingår även att automatisera installationen av en databas (MariaDB) och skapa en databasanvändare med lösenord från Vault.
 
 ## Steg 1: Skapa en variabel-fil
 
@@ -73,3 +74,65 @@ För att verifiera att lösenordet skrevs, loggade vi in på `node1.local` och l
 ```text
 Lösenordet som hämtades från Vault är: xxxx
 ```
+
+## 3. Rollen `mariadb` (task/main.yml)
+
+Rollen ansvarar för att installera MariaDB och skapa användaren.
+För att säkert kunna skapa användaren används `login_unix_socket`.
+
+```yaml
+- name: Installera maria-db server
+  ansible.builtin.package:
+    name: mariadb-server
+    state: present
+
+- name: Se till att maria-db är startad
+  ansible.builtin.service:
+    name: mariadb
+    state: started
+    enabled: true
+
+- name: Skapa databasanvändare
+  community.mysql.mysql_user:
+    name: database_user
+    password: "{{ vault_db_user_password }}"
+    state: present
+    priv: "*.*:ALL"
+    login_unix_socket: /var/run/mysqld/mysqld.sock
+  no_log: true
+```
+
+## 4. Playbook (`db-playbook.yml `)
+
+Playbooken anropar rollen som körs mot gruppen `[databases]` -> `node2`.
+
+```yaml
+- name: Konfigurera databas
+  hosts: databases
+  become: true
+  vars:
+    ansible_python_interpreter: /usr/bin/python3
+  roles:
+    - mariadb
+```
+
+## 5. Körning och verifiering
+
+Playbook kördes med en lösenordsfil för Vault (`vault-pass.txt`), som är skyddad av `.gitignore`.
+
+```bash
+ansible-playbook -i inventory.ini db-playbook.yml -K --vault-password-file vault-pass.txt
+```
+
+```bash
+# Från node1:
+mariadb -h node2.local -u devops_user -p -e "SHOW DATABASES;"
+```
+
+Anslutningen lyckades och användaren kunde lista databaserna:
+
+**Skärmdump på lyckad nätverksanslutning från node1:**
+![Databasanslutning från node1](screenshots/node1-db.png)
+
+**Skärmdump på användare på node2:**
+![Users från MariaDB](screenshots/users-db.png)
