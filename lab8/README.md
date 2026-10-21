@@ -71,7 +71,7 @@ Alla servrar kan prata med varandra eftersom de befinner sig i samma nätverk (1
 - Användare som surfar märker inte på websidan (som skapas av Nginx på node1).
 - Impact för IT-driften som inte kan styra längre via controlnode.
 
-**Scenario B: `node1` (Nginx) kraschar**
+**Scenario B: `node1` (Webbserver) kraschar**
 
 - Direkt effekt: Användaren kan inte längre nå webbsidan.
 - Effekt på `node2`: Databasen fortsätter att köra som vanligt, men tar emot noll förfrågningar.
@@ -93,6 +93,8 @@ Kommando från `node1`:
 ```bash
  mariadb -h node2.local -u test_user -p -e "SHOW DATABASES";
 ```
+
+OBS! `mariadb-client` installerades på `node1` för att kunna ansluta sig till databasen som finns i `node2` (Databas Server).
 
 **Databas-anslutningen:**
 ![Databasberoende](screenshots/connect-db.png)
