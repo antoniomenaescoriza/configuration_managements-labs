@@ -1,0 +1,19 @@
+- name: Installera Nginx
+  ansible.builtin.package:
+    name: nginx
+    state: present
+
+- name: Rendera dynamisk index.html från mall
+  ansible.builtin.template:
+    src: index.html.j2
+    dest: /var/www/html/index.html
+    owner: www-data
+    group: www-data
+    mode: "0644"
+  notify: Starta om Nginx
+
+- name: Se till att Nginx är startad och körs vid systemstart
+  ansible.builtin.service:
+    name: nginx
+    state: started
+    enabled: true
