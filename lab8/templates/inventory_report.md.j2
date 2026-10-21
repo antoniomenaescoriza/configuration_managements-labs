@@ -1,0 +1,27 @@
+## CMDB Rapport - {{ inventory_hostname }}
+
+## Systeminformation
+- **hostname:** {{ ansible_facts['hostname'] }}
+- **Operativsystem:** {{ ansible_facts['distribution'] }} {{ ansible_facts['distribution_version'] }}
+- **CPU:** {{ ansible_facts['processor_cores'] }}
+- **RAM Totalt:** {{ ansible_facts['memtotal_mb'] }} MB
+- **RAM Ledigt:** {{ ansible_facts['memfree_mb'] }} MB
+
+## Hårddiskinformation
+{% for mount in ansible_facts['mounts'] %}
+{% if mount['mount'] == '/' %}
+- **Filsystem (/):** {{ mount['size_total'] | human_readable }} Totalt, {{ mount['size_available'] | human_readable }} Ledigt
+{% endif %}
+{% endfor %}
+
+## Upptid
+{% set uptime = ansible_facts['uptime_seconds'] | int %}
+{% set hours = (uptime // 3600) %}
+{% set minutes = ((uptime % 3600) // 60) %}
+{% set seconds = (uptime % 60) %}
+- **Tid sedan senaste omstart:** {{ "%02d timmar, %02d minuter och %02d sekunder" | format(hours, minutes, seconds) }}
+
+## Installerade paket
+{% for pkg in ansible_facts['packages'] | dictsort %}
+- {{ pkg[0] }} ({{ pkg[1][0]['version'] }})
+{% endfor %}

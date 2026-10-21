@@ -1,0 +1,13 @@
+- name: Samla in facts och generera CMDB-rapport
+  hosts: all
+  become: true
+  tasks:
+    - name: Samla in paketinformation
+      ansible.builtin.package_facts:
+        manager: auto
+
+    - name: Skapa Markdown-rapport per server på controlnode
+      ansible.builtin.template:
+        src: inventory_hostname_report.md.j2
+        dest: "./reports/inventory_report_{{ inventory_hostname }}.md"
+      delegate_to: localhost
