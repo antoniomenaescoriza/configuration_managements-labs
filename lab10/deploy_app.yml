@@ -1,0 +1,29 @@
+---
+- name: Konfigurera API-server (Node 2)
+  hosts: node2.local
+  become: true
+  tasks:
+    - name: Kopiera API-skriptet
+      ansible.builtin.copy:
+        src: api_server.py
+        dest: /tmp/api_server.py
+        mode: '0755'
+
+    - name: Starta API-servern i bakgrunden
+      ansible.builtin.shell: "nohup python3 /tmp/api_server.py > /tmp/api.log 2>&1 &"
+
+- name: Konfigurera Web Client (Node 1)
+  hosts: node1.local
+  become: true
+  tasks:
+    - name: Kopiera Web Client-skriptet och skicka med API:ets IP
+      ansible.builtin.template:
+        src: web_client.py
+        dest: /tmp/web_client.py
+        mode: '0755'
+      vars:
+        # Vi hämtar node2:s primära IPv4-adress
+        api_ip: "{{ hostvars['node2.local']['ansible_facts']['default_ipv4']['address'] }}"
+
+    - name: Starta Web Client i bakgrunden
+      ansible.builtin.shell: "nohup python3 /tmp/web_client.py > /tmp/web.log 2>&1 &"
