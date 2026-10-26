@@ -107,6 +107,6 @@ if __name__ == '__main__':
 
 **Resultat:** Node 1 svarade med HTML som innehöll JSON-datan från Node 2.
 
-### Skärmdump på lyckad kommunikation mellan noderna:
+### Skärmdump på lyckad kommunikation mellan noderna
 
 ![Flerskiktsapplikation](screenshots/verifiering.png)
