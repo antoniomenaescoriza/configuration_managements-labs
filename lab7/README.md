@@ -3,7 +3,7 @@
 ## Mål
 
 Hantera känsliga data och lösenord på ett säkert sätt i kod genom att använda Ansible Vault (G)
-För VG ingår även att automatisera installationen av en databas (MariaDB) och skapa en databasanvändare med lösenord från Vault.
+För VG ingår även att automatisera installationen av en databas (MariaDB) och skapa en databasanvändare samt att köra playbook (`demo_node.yml`) med lösenordfil.
 
 ## Steg 1: Skapa en variabel-fil
 
@@ -18,7 +18,7 @@ För VG ingår även att automatisera installationen av en databas (MariaDB) och
 6631633164336439353838363866343066633036303133383537
 ```
 
-## Steg 2: Playbook (playbook.yml)
+## Steg 2: Playbook (demo_node.yml)
 
 ```yaml
 - name: Vault Demo - Spara på målnoden
@@ -37,13 +37,17 @@ För VG ingår även att automatisera installationen av en databas (MariaDB) och
 
 ## Steg 3: Körning av playbook
 
-Playbooken kördes med flaggan `--ask-vault-pass` för att låsa upp variabeln-filen, samt `-K` för att köra sudo på målden.
+### Körning av playbook (G-nivå)
+
+Playbooken kördes med flaggan `--ask-vault-pass` för att låsa upp variabeln-filen, samt `-K` för att köra sudo på målnoden.
+
+Här behöver man skriva lösenordet:
 
 ```bash
-ansible-playbook -i inventory.ini playbook.yml -K --ask-vault-pass
+ansible-playbook -i inventory.ini demo_node.yml -K --ask-vault-pass
 ```
 
-## Resutat
+**Resultat:**
 
 ```text
 demo_node.yml -K --ask-vault-pass
@@ -65,6 +69,35 @@ node1.local                : ok=2    changed=0    unreachable=0    failed=0    s
 node2.local                : ok=2    changed=0    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0
 ```
 
+### Automatiserad körning med lösenordsfil (VG-nivå)
+
+Ansible letar upp filen vault-pass.txt, läser av lösenordet därifrån och låser upp Vault helt automatiskt, utan att behöva skriva själva lösenord i detta fall:
+
+```bash
+ansible-playbook -i inventory.ini demo_node.yml -K --vault-password-file vault-pass.txt
+```
+
+**Resultat:**
+
+```text
+ ansible-playbook -i inventory.ini demo_node.yml -K --vault-password-file vault-pass.txt
+BECOME password:
+
+PLAY [Vault Demo - Spara på målnoden] ******************************************
+
+TASK [Gathering Facts] *********************************************************
+ok: [node1.local]
+ok: [node2.local]
+
+TASK [Skriv det avkrypterade lösenordet till en fil på noden] ******************
+ok: [node2.local]
+ok: [node1.local]
+
+PLAY RECAP *********************************************************************
+node1.local                : ok=2    changed=0    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0
+node2.local                : ok=2    changed=0    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0
+```
+
 ## Steg 4: Verifiering på målnoden
 
 För att verifiera att lösenordet skrevs, loggade vi in på `node1.local` och läste filen:
@@ -72,10 +105,12 @@ För att verifiera att lösenordet skrevs, loggade vi in på `node1.local` och l
 **Resultat:**
 
 ```text
+administrator@node1:/tmp$ sudo cat mellanlagrat_losenord.txt
+[sudo] password for administrator:
 Lösenordet som hämtades från Vault är: xxxx
 ```
 
-## 3. Rollen `mariadb` (task/main.yml)
+## Rollen `mariadb` (task/main.yml)
 
 Rollen ansvarar för att installera MariaDB och skapa användaren.
 För att säkert kunna skapa användaren används `login_unix_socket`.
@@ -94,7 +129,8 @@ För att säkert kunna skapa användaren används `login_unix_socket`.
 
 - name: Skapa databasanvändare
   community.mysql.mysql_user:
-    name: database_user
+    name: devops_user
+    host: "192.168.100.20"
     password: "{{ vault_db_user_password }}"
     state: present
     priv: "*.*:ALL"
@@ -102,7 +138,7 @@ För att säkert kunna skapa användaren används `login_unix_socket`.
   no_log: true
 ```
 
-## 4. Playbook (`db-playbook.yml `)
+## Playbook (`db-playbook.yml`)
 
 Playbooken anropar rollen som körs mot gruppen `[databases]` -> `node2`.
 
@@ -116,7 +152,7 @@ Playbooken anropar rollen som körs mot gruppen `[databases]` -> `node2`.
     - mariadb
 ```
 
-## 5. Körning och verifiering
+## Körning och verifiering
 
 Playbook kördes med en lösenordsfil för Vault (`vault-pass.txt`), som är skyddad av `.gitignore`.
 
