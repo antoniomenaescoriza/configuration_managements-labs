@@ -34,7 +34,7 @@ Genom en playbook konfigurerade Ansible sedan MariaDB och skapade databasanvänd
 
 `inventory.ini`: Definierar grupperna `[servers]`, `[webservers]` och `[databases]`.
 
-`playbook.yml`: En enkel playbook som användes för att verifiera att Vault-funktionalitet fungerade genom att skriva ut det avkrypterade lösenordet till en fil på målnoden.
+`demo_node.yml`: En enkel playbook som användes för att verifiera att Vault-funktionalitet fungerade genom att skriva ut det avkrypterade lösenordet till en fil på målnoden (dest: /tmp/mellanlagrat_losenord.txt).
 
 `roles/mariadb/tasks/main.yml`: Innehåller all logik för databasservern. Här installeras MariaDB och databasanvändaren (`devops_user`) skapas. För att skapa användaren säkert används `login_unix_socket` och `no_log: true` för att dölja lösenordet i terminalen.
 
@@ -64,7 +64,8 @@ node2.local
 
 ## 4. Drift, Optimering & Återhämtning
 
-* **Idempotens:** Även om Playbooken körs flera gånger visar alltid samma önskade tillstånd. I detta fall innebär att när databasen och användaren `devops_user` väl hade skapats, resulterade i `changed=0` eftersom systemet redan var i rätt tillstånd, det vill säga, vi skapade förut och efter att köra palybooken fick vi samma resultat.
+* **Idempotens:** Även om Playbooken körs flera gånger visar alltid samma önskade tillstånd. I detta fall innebär att när databasen och användaren `devops_user` väl hade skapats, resulterade i `changed=0` eftersom systemet redan var i rätt tillstånd, det vill säga, vi skapade förut och efter att köra playbooken fick vi samma resultat.
+Samma sak observerades när vi körde `demo_node.yml` för att skriva ut lösenordet från `vault.yml` till målnoderna. Eftersom filen redan hade skapats vid en tidigare körning, gjordes inga ändringar (`changed=0`). Detta bevisar att playbooken är idempotent och säker att köra upprepade gånger.
 
 * **Felsökning & Verifiering:** I denna lab verifierades databasanslutningen genom att använda MariaDB-klienten från `node1` för att ansluta till databasanvändaren `devops_user` som finns i  `node2`:
 
@@ -84,3 +85,44 @@ mariadb -h node2.local -u devops_user -p -e "SHOW DATABASES;"
 `-e "SHOW DATABASES;"`: `-e` står för "execute" för att köra kommandot direkt och sedan stänga anslutningen istället för att öppna en interaktiv MariaDB-prompt.
 
 ![Databasanslutning från node1](screenshots/node1-db.png)
+
+## Hantering av lösenordsfil
+
+För att automatisera körningarna användes en lokal lösenordsfil `vault-pass.txt` istället för att manuellt skriva in lösenordet varje gång.
+
+Vid körning av playbooks användes kommandot:
+
+```bash
+ansible-playbook -i inventory.ini demo_node.yml -K --vault-password-file vault-pass.txt
+```
+
+**Resultat:**
+
+```text
+ ansible-playbook -i inventory.ini demo_node.yml -K --vault-password-file vault-pass.txt
+BECOME password:
+
+PLAY [Vault Demo - Spara på målnoden] ******************************************
+
+TASK [Gathering Facts] *********************************************************
+ok: [node1.local]
+ok: [node2.local]
+
+TASK [Skriv det avkrypterade lösenordet till en fil på noden] ******************
+ok: [node2.local]
+ok: [node1.local]
+
+PLAY RECAP *********************************************************************
+node1.local                : ok=2    changed=0    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0
+node2.local                : ok=2    changed=0    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0
+```
+
+För att verifiera att lösenordet skrevs, loggade vi in på `node1.local` och läste filen:
+
+**Resultat:**
+
+```text
+administrator@node1:/tmp$ sudo cat mellanlagrat_losenord.txt
+[sudo] password for administrator:
+Lösenordet som hämtades från Vault är: xxxx
+```
